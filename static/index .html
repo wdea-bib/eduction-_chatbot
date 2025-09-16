@@ -1,0 +1,829 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>🤖 شات بوت تعليمي متخصص</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap');
+        
+        * {
+            font-family: 'Cairo', sans-serif;
+        }
+        
+        .chat-container {
+            height: calc(100vh - 200px);
+            min-height: 400px;
+        }
+        
+        .message-bubble {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .typing-indicator {
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+        
+        .specialty-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .specialty-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .specialty-card.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .send-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .send-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .send-button:disabled {
+            opacity: 0.6;
+            transform: none;
+            cursor: not-allowed;
+        }
+        
+        .message-user {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .message-bot {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .code-block {
+            background: #1a1a1a;
+            color: #f8f8f2;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 8px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            position: relative;
+        }
+        
+        .copy-button {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .copy-button:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-left: 8px;
+        }
+        
+        .status-online {
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-offline {
+            background: #ef4444;
+        }
+        
+        .status-loading {
+            background: #f59e0b;
+            animation: pulse 1s infinite;
+        }
+        
+        .scroll-to-bottom {
+            position: fixed;
+            bottom: 120px;
+            right: 20px;
+            background: rgba(102, 126, 234, 0.9);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 10;
+        }
+        
+        .scroll-to-bottom.show {
+            opacity: 1;
+        }
+        
+        .markdown-content h3 {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin: 16px 0 8px 0;
+            color: #1f2937;
+        }
+        
+        .markdown-content ul {
+            list-style-type: disc;
+            margin-right: 20px;
+            margin: 8px 0;
+        }
+        
+        .markdown-content li {
+            margin: 4px 0;
+        }
+        
+        .markdown-content strong {
+            font-weight: bold;
+        }
+        
+        .markdown-content em {
+            font-style: italic;
+        }
+        
+        .loading-dots {
+            display: inline-block;
+        }
+        
+        .loading-dots::after {
+            content: '';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: ''; }
+            40% { content: '.'; }
+            60% { content: '..'; }
+            80%, 100% { content: '...'; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-lg border-b-4 border-purple-500">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <div class="text-4xl">🤖</div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">شات بوت تعليمي متخصص</h1>
+                        <p class="text-gray-600 text-sm">مساعدك الذكي في تعلم البرمجة والتكنولوجيا</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <div class="text-sm text-gray-600">
+                        حالة الاتصال: <span id="connectionStatus">جاري التحقق...</span>
+                        <span id="statusIndicator" class="status-indicator status-loading"></span>
+                    </div>
+                    <button id="clearChatBtn" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors">
+                        <i class="fas fa-trash-alt ml-2"></i>
+                        مسح المحادثة
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Specialty Selection -->
+    <div class="container mx-auto px-4 py-6">
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-graduation-cap ml-2 text-purple-600"></i>
+                اختر التخصص المطلوب
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="specialtyCards">
+                <!-- سيتم ملؤها بـ JavaScript -->
+            </div>
+        </div>
+
+        <!-- Chat Container -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <!-- Chat Header -->
+            <div class="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3 space-x-reverse">
+                        <div class="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                            <i class="fas fa-robot text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold" id="currentSpecialtyName">مساعد عام</h3>
+                            <p class="text-sm opacity-90" id="currentSpecialtyDesc">مساعد تعليمي عام في البرمجة والتكنولوجيا</p>
+                        </div>
+                    </div>
+                    <div class="text-sm opacity-90">
+                        <i class="fas fa-comments ml-1"></i>
+                        <span id="messageCount">0</span> رسالة
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Messages -->
+            <div class="chat-container overflow-y-auto p-4 space-y-4" id="chatMessages">
+                <!-- رسالة ترحيب -->
+                <div class="flex justify-start">
+                    <div class="message-bubble max-w-xs lg:max-w-md px-4 py-3 rounded-2xl message-bot text-white">
+                        <div class="flex items-center space-x-2 space-x-reverse mb-2">
+                            <i class="fas fa-robot text-sm"></i>
+                            <span class="text-sm font-semibold">المساعد</span>
+                        </div>
+                        <p>مرحباً بك! 👋 أنا مساعدك التعليمي الذكي. اختر التخصص المناسب واسألني أي سؤال تريد!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Typing Indicator -->
+            <div class="px-4 pb-2" id="typingIndicator" style="display: none;">
+                <div class="flex justify-start">
+                    <div class="bg-gray-200 px-4 py-3 rounded-2xl max-w-xs">
+                        <div class="flex items-center space-x-2 space-x-reverse text-gray-600">
+                            <i class="fas fa-robot text-sm"></i>
+                            <span class="text-sm">المساعد يكتب</span>
+                            <span class="loading-dots"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Message Input -->
+            <div class="border-t bg-gray-50 p-4">
+                <div class="flex space-x-4 space-x-reverse">
+                    <div class="flex-1">
+                        <textarea 
+                            id="messageInput" 
+                            placeholder="اكتب سؤالك هنا..." 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
+                            rows="2"
+                            maxlength="1000"
+                        ></textarea>
+                        <div class="flex justify-between items-center mt-2 text-sm text-gray-500">
+                            <span id="charCount">0/1000</span>
+                            <div class="flex space-x-2 space-x-reverse">
+                                <button id="voiceBtn" class="text-gray-400 hover:text-purple-600 transition-colors" title="تسجيل صوتي">
+                                    <i class="fas fa-microphone"></i>
+                                </button>
+                                <button id="emojiBtn" class="text-gray-400 hover:text-purple-600 transition-colors" title="إضافة رمز تعبيري">
+                                    <i class="fas fa-smile"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button 
+                        id="sendBtn" 
+                        class="send-button text-white px-6 py-3 rounded-xl font-semibold flex items-center space-x-2 space-x-reverse"
+                        disabled
+                    >
+                        <i class="fas fa-paper-plane"></i>
+                        <span>إرسال</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scroll to Bottom Button -->
+    <button id="scrollToBottomBtn" class="scroll-to-bottom">
+        <i class="fas fa-chevron-down"></i>
+    </button>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;">
+        <div class="bg-white rounded-xl p-8 text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+            <p class="text-gray-700">جاري التحميل...</p>
+        </div>
+    </div>
+
+    <script>
+        // إعدادات التطبيق
+        const CONFIG = {
+            API_BASE_URL: 'http://localhost:8000',
+            MAX_RETRIES: 3,
+            RETRY_DELAY: 1000,
+            TYPING_DELAY: 1000
+        };
+
+        // حالة التطبيق
+        let appState = {
+            currentSpecialty: 'general',
+            chatHistory: [],
+            isLoading: false,
+            connectionStatus: 'checking'
+        };
+
+        // التخصصات المتاحة
+        const SPECIALTIES = {
+            'general': {
+                name: 'مساعد عام',
+                description: 'مساعد تعليمي عام في البرمجة والتكنولوجيا',
+                icon: '💻',
+                color: 'bg-blue-500'
+            },
+            'html_css_js': {
+                name: 'HTML/CSS/JavaScript',
+                description: 'تطوير الواجهات الأمامية وتصميم المواقع',
+                icon: '🌐',
+                color: 'bg-green-500'
+            },
+            'python': {
+                name: 'Python Programming',
+                description: 'برمجة بايثون وتطبيقاتها المختلفة',
+                icon: '🐍',
+                color: 'bg-yellow-500'
+            },
+            'data_science': {
+                name: 'Data Science & AI',
+                description: 'علم البيانات والذكاء الاصطناعي',
+                icon: '📊',
+                color: 'bg-purple-500'
+            }
+        };
+
+        // عناصر DOM
+        const elements = {
+            specialtyCards: document.getElementById('specialtyCards'),
+            chatMessages: document.getElementById('chatMessages'),
+            messageInput: document.getElementById('messageInput'),
+            sendBtn: document.getElementById('sendBtn'),
+            clearChatBtn: document.getElementById('clearChatBtn'),
+            typingIndicator: document.getElementById('typingIndicator'),
+            connectionStatus: document.getElementById('connectionStatus'),
+            statusIndicator: document.getElementById('statusIndicator'),
+            currentSpecialtyName: document.getElementById('currentSpecialtyName'),
+            currentSpecialtyDesc: document.getElementById('currentSpecialtyDesc'),
+            messageCount: document.getElementById('messageCount'),
+            charCount: document.getElementById('charCount'),
+            scrollToBottomBtn: document.getElementById('scrollToBottomBtn'),
+            loadingOverlay: document.getElementById('loadingOverlay'),
+            voiceBtn: document.getElementById('voiceBtn'),
+            emojiBtn: document.getElementById('emojiBtn')
+        };
+
+        // تهيئة التطبيق
+        async function initApp() {
+            try {
+                showLoading(true);
+                await checkConnection();
+                renderSpecialtyCards();
+                setupEventListeners();
+                loadChatHistory();
+                updateUI();
+                showLoading(false);
+            } catch (error) {
+                console.error('خطأ في تهيئة التطبيق:', error);
+                showError('فشل في تهيئة التطبيق');
+                showLoading(false);
+            }
+        }
+
+        // فحص الاتصال بالخادم
+        async function checkConnection() {
+            try {
+                const response = await fetch(`${CONFIG.API_BASE_URL}/health`);
+                const data = await response.json();
+                
+                if (response.ok && data.status === 'healthy') {
+                    appState.connectionStatus = 'online';
+                    updateConnectionStatus('متصل', 'status-online');
+                } else {
+                    throw new Error('الخادم غير متاح');
+                }
+            } catch (error) {
+                appState.connectionStatus = 'offline';
+                updateConnectionStatus('غير متصل', 'status-offline');
+                throw error;
+            }
+        }
+
+        // تحديث حالة الاتصال
+        function updateConnectionStatus(text, statusClass) {
+            elements.connectionStatus.textContent = text;
+            elements.statusIndicator.className = `status-indicator ${statusClass}`;
+        }
+
+        // عرض بطاقات التخصصات
+        function renderSpecialtyCards() {
+            elements.specialtyCards.innerHTML = '';
+            
+            Object.entries(SPECIALTIES).forEach(([key, specialty]) => {
+                const card = document.createElement('div');
+                card.className = `specialty-card p-4 rounded-xl border-2 border-gray-200 ${key === appState.currentSpecialty ? 'active' : ''}`;
+                card.dataset.specialty = key;
+                
+                card.innerHTML = `
+                    <div class="text-center">
+                        <div class="text-3xl mb-2">${specialty.icon}</div>
+                        <h3 class="font-semibold text-sm mb-1">${specialty.name}</h3>
+                        <p class="text-xs text-gray-600">${specialty.description}</p>
+                    </div>
+                `;
+                
+                card.addEventListener('click', () => selectSpecialty(key));
+                elements.specialtyCards.appendChild(card);
+            });
+        }
+
+        // اختيار التخصص
+        function selectSpecialty(specialtyKey) {
+            if (specialtyKey === appState.currentSpecialty) return;
+            
+            appState.currentSpecialty = specialtyKey;
+            appState.chatHistory = []; // مسح التاريخ عند تغيير التخصص
+            
+            renderSpecialtyCards();
+            updateCurrentSpecialtyDisplay();
+            clearChatMessages();
+            addWelcomeMessage();
+            saveChatHistory();
+            updateMessageCount();
+        }
+
+        // تحديث عرض التخصص الحالي
+        function updateCurrentSpecialtyDisplay() {
+            const specialty = SPECIALTIES[appState.currentSpecialty];
+            elements.currentSpecialtyName.textContent = specialty.name;
+            elements.currentSpecialtyDesc.textContent = specialty.description;
+        }
+
+        // إعداد مستمعي الأحداث
+        function setupEventListeners() {
+            // إرسال الرسالة
+            elements.sendBtn.addEventListener('click', sendMessage);
+            elements.messageInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // تحديث عداد الأحرف
+            elements.messageInput.addEventListener('input', updateCharCount);
+
+            // مسح المحادثة
+            elements.clearChatBtn.addEventListener('click', clearChat);
+
+            // التمرير للأسفل
+            elements.scrollToBottomBtn.addEventListener('click', scrollToBottom);
+            elements.chatMessages.addEventListener('scroll', handleScroll);
+
+            // تغيير حجم النص
+            elements.messageInput.addEventListener('input', autoResize);
+
+            // أزرار إضافية
+            elements.voiceBtn.addEventListener('click', handleVoiceInput);
+            elements.emojiBtn.addEventListener('click', handleEmojiInput);
+        }
+
+        // إرسال رسالة
+        async function sendMessage() {
+            const message = elements.messageInput.value.trim();
+            if (!message || appState.isLoading) return;
+
+            try {
+                appState.isLoading = true;
+                updateSendButton(false);
+                
+                // إضافة رسالة المستخدم
+                addMessage(message, 'user');
+                elements.messageInput.value = '';
+                updateCharCount();
+                autoResize();
+                
+                // عرض مؤشر الكتابة
+                showTypingIndicator(true);
+                
+                // إرسال الطلب للخادم
+                const response = await sendChatRequest(message);
+                
+                // إخفاء مؤشر الكتابة
+                showTypingIndicator(false);
+                
+                // إضافة رد البوت
+                addMessage(response.response, 'bot');
+                
+                // تحديث التاريخ
+                appState.chatHistory = response.history;
+                saveChatHistory();
+                updateMessageCount();
+                
+            } catch (error) {
+                showTypingIndicator(false);
+                console.error('خطأ في إرسال الرسالة:', error);
+                addMessage('عذراً، حدث خطأ أثناء معالجة طلبك. يرجى المحاولة مرة أخرى.', 'bot', true);
+            } finally {
+                appState.isLoading = false;
+                updateSendButton(true);
+                scrollToBottom();
+            }
+        }
+
+        // إرسال طلب للخادم
+        async function sendChatRequest(message, retryCount = 0) {
+            try {
+                const response = await fetch(`${CONFIG.API_BASE_URL}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        specialty: appState.currentSpecialty,
+                        history: appState.chatHistory
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                return await response.json();
+            } catch (error) {
+                if (retryCount < CONFIG.MAX_RETRIES) {
+                    await new Promise(resolve => setTimeout(resolve, CONFIG.RETRY_DELAY));
+                    return sendChatRequest(message, retryCount + 1);
+                }
+                throw error;
+            }
+        }
+
+        // إضافة رسالة للمحادثة
+        function addMessage(text, sender, isError = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            const bubbleClass = sender === 'user' ? 'message-user' : (isError ? 'bg-red-500' : 'message-bot');
+            const senderName = sender === 'user' ? 'أنت' : 'المساعد';
+            const senderIcon = sender === 'user' ? 'fas fa-user' : 'fas fa-robot';
+            
+            messageDiv.innerHTML = `
+                <div class="message-bubble max-w-xs lg:max-w-md px-4 py-3 rounded-2xl ${bubbleClass} text-white">
+                    <div class="flex items-center space-x-2 space-x-reverse mb-2">
+                        <i class="${senderIcon} text-sm"></i>
+                        <span class="text-sm font-semibold">${senderName}</span>
+                        <span class="text-xs opacity-75">${new Date().toLocaleTimeString('ar-SA')}</span>
+                    </div>
+                    <div class="markdown-content">${formatMessage(text)}</div>
+                </div>
+            `;
+            
+            elements.chatMessages.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        // تنسيق الرسالة
+        function formatMessage(text) {
+            // تحويل الكود
+            text = text.replace(/```(\w+)?\n([\s\S]*?)```/g, (match, lang, code) => {
+                return `<div class="code-block">
+                    <button class="copy-button" onclick="copyCode(this)">
+                        <i class="fas fa-copy"></i> نسخ
+                    </button>
+                    <pre><code>${escapeHtml(code.trim())}</code></pre>
+                </div>`;
+            });
+            
+            // تحويل النص المائل والعريض
+            text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+            
+            // تحويل القوائم
+            text = text.replace(/^\- (.+)$/gm, '<li>$1</li>');
+            text = text.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+            
+            // تحويل العناوين
+            text = text.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+            
+            // تحويل الأسطر الجديدة
+            text = text.replace(/\n/g, '<br>');
+            
+            return text;
+        }
+
+        // نسخ الكود
+        function copyCode(button) {
+            const codeBlock = button.nextElementSibling.textContent;
+            navigator.clipboard.writeText(codeBlock).then(() => {
+                button.innerHTML = '<i class="fas fa-check"></i> تم النسخ';
+                setTimeout(() => {
+                    button.innerHTML = '<i class="fas fa-copy"></i> نسخ';
+                }, 2000);
+            });
+        }
+
+        // تشفير HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // عرض/إخفاء مؤشر الكتابة
+        function showTypingIndicator(show) {
+            elements.typingIndicator.style.display = show ? 'block' : 'none';
+            if (show) scrollToBottom();
+        }
+
+        // تحديث زر الإرسال
+        function updateSendButton(enabled) {
+            elements.sendBtn.disabled = !enabled || !elements.messageInput.value.trim();
+            elements.sendBtn.innerHTML = enabled ? 
+                '<i class="fas fa-paper-plane"></i><span>إرسال</span>' : 
+                '<i class="fas fa-spinner fa-spin"></i><span>جاري الإرسال...</span>';
+        }
+
+        // تحديث عداد الأحرف
+        function updateCharCount() {
+            const count = elements.messageInput.value.length;
+            elements.charCount.textContent = `${count}/1000`;
+            elements.charCount.className = count > 900 ? 'text-red-500' : 'text-gray-500';
+            updateSendButton(!appState.isLoading);
+        }
+
+        // تغيير حجم النص تلقائياً
+        function autoResize() {
+            elements.messageInput.style.height = 'auto';
+            elements.messageInput.style.height = Math.min(elements.messageInput.scrollHeight, 120) + 'px';
+        }
+
+        // مسح المحادثة
+        function clearChat() {
+            if (confirm('هل أنت متأكد من مسح المحادثة؟')) {
+                appState.chatHistory = [];
+                clearChatMessages();
+                addWelcomeMessage();
+                saveChatHistory();
+                updateMessageCount();
+            }
+        }
+
+        // مسح رسائل المحادثة
+        function clearChatMessages() {
+            elements.chatMessages.innerHTML = '';
+        }
+
+        // إضافة رسالة ترحيب
+        function addWelcomeMessage() {
+            const specialty = SPECIALTIES[appState.currentSpecialty];
+            const welcomeText = `مرحباً بك! 👋 أنا مساعدك في ${specialty.name}. ${specialty.description}. اسألني أي سؤال تريد!`;
+            addMessage(welcomeText, 'bot');
+        }
+
+        // التمرير للأسفل
+        function scrollToBottom() {
+            elements.chatMessages.scrollTop = elements.chatMessages.scrollHeight;
+        }
+
+        // معالجة التمرير
+        function handleScroll() {
+            const { scrollTop, scrollHeight, clientHeight } = elements.chatMessages;
+            const isAtBottom = scrollTop + clientHeight >= scrollHeight - 10;
+            
+            elements.scrollToBottomBtn.classList.toggle('show', !isAtBottom);
+        }
+
+        // تحديث عدد الرسائل
+        function updateMessageCount() {
+            elements.messageCount.textContent = appState.chatHistory.length;
+        }
+
+        // حفظ تاريخ المحادثة
+        function saveChatHistory() {
+            localStorage.setItem('chatHistory', JSON.stringify({
+                specialty: appState.currentSpecialty,
+                history: appState.chatHistory
+            }));
+        }
+
+        // تحميل تاريخ المحادثة
+        function loadChatHistory() {
+            try {
+                const saved = localStorage.getItem('chatHistory');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    appState.currentSpecialty = data.specialty || 'general';
+                    appState.chatHistory = data.history || [];
+                    
+                    // عرض الرسائل المحفوظة
+                    if (appState.chatHistory.length > 0) {
+                        clearChatMessages();
+                        appState.chatHistory.forEach(msg => {
+                            addMessage(msg.user, 'user');
+                            addMessage(msg.bot, 'bot');
+                        });
+                    } else {
+                        addWelcomeMessage();
+                    }
+                } else {
+                    addWelcomeMessage();
+                }
+            } catch (error) {
+                console.error('خطأ في تحميل التاريخ:', error);
+                addWelcomeMessage();
+            }
+        }
+
+        // تحديث واجهة المستخدم
+        function updateUI() {
+            updateCurrentSpecialtyDisplay();
+            updateMessageCount();
+            updateCharCount();
+        }
+
+        // عرض/إخفاء شاشة التحميل
+        function showLoading(show) {
+            elements.loadingOverlay.style.display = show ? 'flex' : 'none';
+        }
+
+        // عرض رسالة خطأ
+        function showError(message) {
+            addMessage(message, 'bot', true);
+        }
+
+        // معالجة الإدخال الصوتي
+        function handleVoiceInput() {
+            if ('webkitSpeechRecognition' in window) {
+                const recognition = new webkitSpeechRecognition();
+                recognition.lang = 'ar-SA';
+                recognition.continuous = false;
+                recognition.interimResults = false;
+
+                recognition.onstart = () => {
+                    elements.voiceBtn.innerHTML = '<i class="fas fa-stop text-red-500"></i>';
+                };
+
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    elements.messageInput.value = transcript;
+                    updateCharCount();
+                    autoResize();
+                };
+
+                recognition.onend = () => {
+                    elements.voiceBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+                };
+
+                recognition.onerror = () => {
+                    elements.voiceBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+                    showError('فشل في التعرف على الصوت');
+                };
+
+                recognition.start();
+            } else {
+                showError('المتصفح لا يدعم التعرف على الصوت');
+            }
+        }
+
+        // معالجة الرموز التعبيرية
+        function handleEmojiInput() {
+            const emojis = ['😊', '🤔', '👍', '❤️', '😂', '🔥', '💡', '🚀', '⭐', '🎉'];
+            const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)];
+            elements.messageInput.value += randomEmoji;
+            updateCharCount();
+            autoResize();
+            elements.messageInput.focus();
+        }
+
+        // تهيئة التطبيق عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', initApp);
+
+        // فحص الاتصال دورياً
+        setInterval(checkConnection, 30000);
+    </script>
+</body>
+</html>
